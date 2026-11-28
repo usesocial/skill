@@ -117,6 +117,32 @@ social account connect linkedin   # or: social account connect instagram, social
 Terminal connection responses include a machine-readable `.code` and `.retryable`;
 surface the code and never silently start another purchase.
 
+### Purchase approval first (agent checkout)
+
+When you set up an account for someone, get their approval for the exact price
+before anything is charged. Quote first; quoting never charges:
+
+```bash
+social account quote linkedin                       # returns quoteId, accountId, terms, approvalURL
+social account quote linkedin --quote-id <quoteId>  # status: pending, approved, declined, expired
+```
+
+Show `.terms` (due now, then the recurring amount and interval, seats, proration,
+trial and usage charges) and surface `approvalURL`. Only the human can approve,
+signed in to their own browser; your session cannot. The link lasts 15 minutes
+and covers one seat. Once the status is `approved`, connect with both IDs, and
+keep passing both on every retry:
+
+```bash
+social account connect linkedin --account-id <accountId> --quote-id <quoteId>
+```
+
+`pending_purchase_approval` means approval is still needed, or the price changed
+after approval (`.reason` is `terms_changed`): show the new `.terms` and the new
+`approvalURL`, and continue with the new `quoteId`. `purchase_declined` ends the
+attempt with nothing charged; `purchase_approval_expired` means quote again.
+Once a connection has a quote, it never charges without an approved one.
+
 A first call without `--account-id` resumes the active unexpired partial account
 or creates one. Capture `accountId` from every response, then retry only that
 connection:

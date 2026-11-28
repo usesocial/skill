@@ -86,6 +86,28 @@ by Social, up to 10 MiB combined. Base64 is limited to just under 3 MiB total, s
 URLs for larger images. Bytes must be images; video needs the CLI. `x_post` takes up
 to 4 images or 1 GIF, without mixing them, in JPEG, PNG, WebP, or GIF; static images cap at 5 MiB each.
 
+### Purchase approval (agent checkout)
+
+Prefer this flow when you are setting up an account for someone. `account_setup`
+saves a card and returns `ready` with the live `platforms` you can connect.
+Saving a card buys nothing.
+
+1. Call `account_quote` with `{ platform }`. It never charges. It returns
+   `quoteId`, `accountId`, the `terms` (due now, recurring amount and interval,
+   seat change, proration, trial and usage charges) and an `approvalURL`.
+2. Show the terms and the link. Only the human can approve, in their browser,
+   signed in as the same user; your OAuth grant cannot. The link lasts 15
+   minutes and covers one seat.
+3. Poll `account_quote_status` with `{ quoteId }` until `approved`, `declined`
+   or `expired`.
+4. Call `account_connect` with `{ platform, accountId, quoteId }` and keep all
+   three on every retry. Follow `step`: `purchase_approval` (show the new terms
+   and link; the price changed), `bank_action` (surface `paymentURL`),
+   `provider_consent` (surface `connectURL`), `connected`, or `failed`.
+
+`connected` is reported only after the provider account and its seat are
+verified. A connection that has a quote never charges without an approved one.
+
 ## Instagram
 
 Instagram tools cover the CLI's reads and writes except for video, `locations`, and
