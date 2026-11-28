@@ -111,11 +111,27 @@ social account connect linkedin   # or: social account connect instagram, social
 | `.status`          | Meaning                                  | What you do |
 | ------------------ | ---------------------------------------- | ----------- |
 | `connected`        | Account is linked.                       | Done; show `.account.username`. Replaying this connected `accountId` is stable. |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` only when present; retry with the returned `accountId`. |
+| `pending_billing`  | The seat purchase needs the human. `.step` says why. | `purchase_approval`: surface `quote.terms` and `quote.approvalURL`. `bank_action`: surface `paymentURL`. `billing_retry`: retry. Then retry with the returned `accountId`. |
 | `pending_approval` | Awaiting browser approval.               | Surface `connectURL`; retry with the returned `accountId`. |
 
 Terminal connection responses include a machine-readable `.code` and `.retryable`;
 surface the code and never silently start another purchase.
+
+**No charge runs before the human approves the exact terms.** Saving a card in
+setup or approving OAuth is not purchase approval. When a connect would charge,
+it returns `pending_billing` with `.step: "purchase_approval"` and a `quote`:
+due-now total, currency, recurring amount and interval, seat change
+(`from`→`to`), proration, trial, and metered items, plus a first-party
+`approvalURL` (`/approve/<quoteId>`) that expires after 15 minutes and works
+once. Show the human the terms and the link; they approve or decline in the
+browser while signed in to the same Social account. Then retry connect with the
+same `accountId`. If the terms changed since approval (price, seats, plan), the
+next response carries a fresh quote with `requiredAction.code:
+"purchase_terms_changed"`; surface it again. A decline returns `failed` with
+`code: "purchase_declined"`. Over MCP, `account_quote` previews the same
+terms without charging. A $0 connect, such
+as a seat already covered, needs no approval. X asks for approval before OAuth
+and charges after the X handshake.
 
 A first call without `--account-id` resumes the active unexpired partial account
 or creates one. Capture `accountId` from every response, then retry only that
@@ -125,8 +141,9 @@ connection:
 social account connect linkedin --account-id <accountId>
 ```
 
-A `pending_billing` response carries a `paymentURL` only when the bank requires
-customer action, such as 3-D Secure. Surface it to the human, have them approve
+A `pending_billing` response with `.step: "purchase_approval"` carries the
+`quote` described above. With `.step: "bank_action"` it carries a `paymentURL`
+because the bank requires customer action, such as 3-D Secure. Surface it to the human, have them approve
 the payment, then call connect again with the same `accountId`.
 A `pending_approval` response carries a `connectURL` — surface it to the human,
 ask them to approve in the browser/profile they want to use, then call connect

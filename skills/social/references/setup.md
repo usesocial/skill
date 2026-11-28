@@ -124,20 +124,37 @@ per call, no waiting:
 
 | `.status`          | Meaning                              | Next step |
 | ------------------ | ------------------------------------ | --------- |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` only when present; retry with the returned `accountId`. |
+| `pending_billing`  | The seat purchase needs the human. `.step` says why. | `purchase_approval`: surface `quote.terms` and `quote.approvalURL`. `bank_action`: surface `paymentURL`. `billing_retry`: retry. Then retry with the returned `accountId`. |
 | `pending_approval` | No account linked yet.               | Surface `connectURL`; retry with the returned `accountId`. |
 | `connected`        | Account is linked (`.account`).      | Done; exact-ID replay returns this result. |
 
 Terminal connection responses include a machine-readable `.code` and `.retryable`;
 surface the code and never silently start another purchase.
 
+**No charge runs before the human approves the exact terms.** Saving a card in
+setup or approving OAuth is not purchase approval. When a connect would charge,
+it returns `pending_billing` with `.step: "purchase_approval"` and a `quote`:
+due-now total, currency, recurring amount and interval, seat change
+(`from`→`to`), proration, trial, and metered items, plus a first-party
+`approvalURL` (`/approve/<quoteId>`) that expires after 15 minutes and works
+once. Show the human the terms and the link; they approve or decline in the
+browser while signed in to the same Social account. Then retry connect with the
+same `accountId`. If the terms changed since approval (price, seats, plan), the
+next response carries a fresh quote with `requiredAction.code:
+"purchase_terms_changed"`; surface it again. A decline returns `failed` with
+`code: "purchase_declined"`. Over MCP, `account_quote` previews the same
+terms without charging. A $0 connect, such
+as a seat already covered, needs no approval. X asks for approval before OAuth
+and charges after the X handshake.
+
 The first call without `--account-id` resumes an active unexpired partial
 account or creates one, purchasing only the selected provider's plan or next
 seat, or the applicable legacy Social Pro seat during transition. It normally
-charges the payment method established during setup and returns
-`{ status: "pending_billing", accountId, platform, paymentURL }` only when the
-bank requires customer action. Capture `accountId`, surface `paymentURL`, have
-the user approve the payment, then call
+charges the payment method established during setup, but only after the human
+approves the quote (`step: "purchase_approval"`). It also returns
+`pending_billing` with `step: "bank_action"` and a `paymentURL` when the bank
+requires customer action. Capture `accountId`, surface the approval link or
+`paymentURL`, have the user act, then call
 `social account connect <platform> --account-id <accountId>`. Social LinkedIn costs $20
 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is
 covered by that seat, with no credits, top-ups, or per-action charges. Social
