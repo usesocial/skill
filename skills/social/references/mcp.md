@@ -76,12 +76,17 @@ approval.
 
 `account_connect` accepts `{ platform, accountId? }`, creates or resumes a
 partial `connected_accounts` row, and charges for only that provider's plan or
-next seat after the user approved its quote. Omit `accountId` on the first call,
-then use the exact returned ID from every `nextTools` retry. Follow `step`:
+next seat after the user approved its quote. Pass the `accountId` from
+`account_quote` on every call; a connect that would buy a seat without a quote
+fails with `purchase_quote_required`. Each result carries a `message` with the
+one next action. Send a link once, then wait until the user says they're done
+before calling again. An approval lasts 30 minutes. Follow `step`:
 `purchase_approval` (nothing charged; surface the new `quote` and its link),
 `bank_action` (surface `paymentURL`), `billing_retry` (call again),
 `provider_consent` (surface `connectURL`), `connected` (provider account and
-seat verified; only now report it connected), `expired` or `failed`. Replaying a
+seat verified; only now report it connected), `expired` or `failed`. A declined
+purchase ends as `failed` with `purchase_declined` and `retryable: false`: tell
+the user nothing was charged and stop. Replaying a
 connected ID is stable. Omit the ID after completion only to connect another
 account.
 

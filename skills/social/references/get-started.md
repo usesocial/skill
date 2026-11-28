@@ -115,8 +115,9 @@ social account connect linkedin   # or: social account connect instagram, social
 | `billing_retry`     | Billing is still processing.             | Retry with the returned `accountId`. |
 | `provider_consent`  | Awaiting provider sign-in.               | Surface `connectURL`; retry with the returned `accountId`. |
 
-Terminal connection responses include a machine-readable `.code` and `.retryable`;
-surface the code and never silently start another purchase.
+Terminal connection responses (`expired`, `failed`) include a machine-readable
+`.code` and `.retryable`; surface the code and never silently start another
+purchase. A declined purchase (`purchase_declined`) is not retryable.
 
 A first call without `--account-id` resumes the active unexpired partial account
 or creates one. Capture `accountId` from every response, then retry only that

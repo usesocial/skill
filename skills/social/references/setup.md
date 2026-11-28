@@ -124,14 +124,15 @@ per call, no waiting:
 
 | `.step`             | Meaning                              | Next step |
 | ------------------- | ------------------------------------ | --------- |
-| `purchase_approval` | The seat needs the user's approval. Nothing was charged. | Tell the user `.quote.summary`, surface `.quote.approvalURL` (also in `paymentURL`), retry with the returned `accountId`. |
+| `purchase_approval` | The seat needs the user's approval. Nothing was charged. | Tell the user `.quote.summary`, surface `.quote.approvalURL`, retry with the returned `accountId`. |
 | `bank_action`       | The bank wants a confirmation.       | Surface `paymentURL`; retry with the returned `accountId`. |
 | `billing_retry`     | Billing is still processing.         | Retry with the returned `accountId`. |
 | `provider_consent`  | No account linked yet.               | Surface `connectURL`; retry with the returned `accountId`. |
 | `connected`         | Account and seat verified (`.account`). | Done; exact-ID replay returns this result. |
 
-Terminal connection responses include a machine-readable `.code` and `.retryable`;
-surface the code and never silently start another purchase.
+Terminal connection responses (`expired`, `failed`) include a machine-readable
+`.code` and `.retryable`; surface the code and never silently start another
+purchase. A declined purchase (`purchase_declined`) is not retryable.
 
 The first call without `--account-id` resumes an active unexpired partial
 account or creates one. When the selected provider's plan or next seat must be
