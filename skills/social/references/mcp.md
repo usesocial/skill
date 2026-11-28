@@ -69,11 +69,12 @@ resumes a partial `connected_accounts` row. Omit `accountId` on the first call,
 then use the exact returned ID from every `nextTools` retry.
 Connect shows the price before any charge. Without a saved card,
 `pending_billing.paymentURL` is a checkout that shows the price; paying it
-approves the purchase and continues to provider sign-in. With a saved card, a
+approves the purchase and continues to provider sign-in. Otherwise, a
 call that would buy a seat charges nothing and returns `pending_billing` with
-`requiredAction.code: "purchase_confirmation_required"` and the price in
-`requiredAction.reason`. Tell the user that price and ask them to approve it.
-Only after they agree, retry with the same account ID and `confirm: true`; the result's
+`requiredAction.code: "purchase_confirmation_required"`, the seats and price in
+`requiredAction.reason`, and `requiredAction.quote`. Tell the user that price
+and ask them to approve it. Only after they agree, retry with the same account
+ID and `confirm` set to that quote; the result's
 `message` repeats this. Then surface the hosted `connectURL` from
 `pending_approval`. Replaying a connected ID is stable. Omit the ID after
 completion only to connect another account.

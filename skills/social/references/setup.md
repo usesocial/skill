@@ -120,7 +120,7 @@ per call, no waiting:
 
 | `.status`          | Meaning                              | Next step |
 | ------------------ | ------------------------------------ | --------- |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` when present. For `purchase_confirmation_required`, get approval of the quoted price, then retry with `--confirm`. |
+| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` when present. For `purchase_confirmation_required`, get approval of the quoted price, then retry with `--confirm <requiredAction.quote>`. |
 | `pending_approval` | No account linked yet.               | Surface `connectURL`; retry with the returned `accountId`. |
 | `connected`        | Account is linked (`.account`).      | Done; exact-ID replay returns this result. |
 
@@ -131,11 +131,13 @@ The first call without `--account-id` resumes an active unexpired partial
 account or creates one. Capture `accountId` and pass it on every retry.
 Connect shows the price before any charge. Without a saved card,
 `pending_billing.paymentURL` is a checkout that shows the price; paying it
-approves the purchase and continues to provider sign-in. With a saved card, a
+approves the purchase and continues to provider sign-in. Otherwise, a
 call that would buy a seat charges nothing and returns `pending_billing` with
-`requiredAction.code: "purchase_confirmation_required"` and the price in
-`requiredAction.reason`. Tell the user that price and ask them to approve it.
-Only after they agree, retry with the same account ID and `--confirm`. In a terminal, connect asks before it buys.
+`requiredAction.code: "purchase_confirmation_required"`, the seats and price in
+`requiredAction.reason`, and `requiredAction.quote`. Tell the user that price
+and ask them to approve it. Only after they agree, retry with the same account
+ID and `--confirm <requiredAction.quote>`. In a terminal, connect asks before it buys. X runs
+sign-in first and shows its price on the done page.
 Social LinkedIn costs $20
 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is
 covered by that seat, with no credits, top-ups, or per-action charges. Social
@@ -159,20 +161,21 @@ LinkedIn and Instagram use Unipile hosted auth; web connect lives at
 X, the bearer is requested with full scopes; the bearer-session `cliGrant`
 decides usage scope at request time.
 
-To swap accounts:
+To swap accounts, disconnect the old one, then connect the new one (`reconnect`
+only refreshes an account that is still connected):
 
 ```bash
 social account
 social account disconnect linkedin <@username|profile_id:<id>>
-social account reconnect linkedin <@username|profile_id:<id>>
+social account connect linkedin
 
 social account
 social account disconnect instagram <@username|profile_id:<id>>
-social account reconnect instagram <@username|profile_id:<id>>
+social account connect instagram
 
 social account
 social account disconnect x <@username|profile_id:<id>>
-social account reconnect x <@username|profile_id:<id>>
+social account connect x
 ```
 
 ## Scopes

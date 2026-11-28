@@ -32,13 +32,13 @@ Bare `social account` answers install + login + connection in one free call. Do
 not probe with a metered X live read.
 
 ```bash
-social account 2>&1 | head -c 600
+social account 2>&1
 ```
 
 - `command not found: social` → ask the user to install:
   `curl -fsSL https://usesocial.dev/install.sh | bash` (or
   `brew install usesocial/tap/cli`). Then re-run the check.
-- Otherwise read `.status` and continue to Step 2.
+- Otherwise read `whoami.status` and `accounts`, then continue to Step 2.
 
 ## Step 2 — Set up the Social account (non-TTY poll loop)
 
@@ -102,7 +102,7 @@ social account connect linkedin   # or: social account connect instagram, social
 | `.status`          | Meaning                                  | What you do |
 | ------------------ | ---------------------------------------- | ----------- |
 | `connected`        | Account is linked.                       | Done; show `.account.username`. Replaying this connected `accountId` is stable. |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` when present. For `purchase_confirmation_required`, get approval of the quoted price, then retry with `--confirm`. |
+| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` when present. For `purchase_confirmation_required`, get approval of the quoted price, then retry with `--confirm <requiredAction.quote>`. |
 | `pending_approval` | Awaiting browser approval.               | Surface `connectURL`; retry with the returned `accountId`. |
 
 Terminal connection responses include a machine-readable `.code` and `.retryable`;
@@ -118,14 +118,15 @@ social account connect linkedin --account-id <accountId>
 
 Connect shows the price before any charge. Without a saved card,
 `pending_billing.paymentURL` is a checkout that shows the price; paying it
-approves the purchase and continues to provider sign-in. With a saved card, a
+approves the purchase and continues to provider sign-in. Otherwise, a
 call that would buy a seat charges nothing and returns `pending_billing` with
-`requiredAction.code: "purchase_confirmation_required"` and the price in
-`requiredAction.reason`. Tell the user that price and ask them to approve it.
-Only after they agree, retry with the same account ID and `--confirm`:
+`requiredAction.code: "purchase_confirmation_required"`, the seats and price in
+`requiredAction.reason`, and `requiredAction.quote`. Tell the user that price
+and ask them to approve it. Only after they agree, retry with the same account
+ID and `--confirm <requiredAction.quote>`:
 
 ```bash
-social account connect linkedin --account-id <accountId> --confirm
+social account connect linkedin --account-id <accountId> --confirm "<requiredAction.quote>"
 ```
 
 A `pending_approval` response carries a `connectURL` — surface it to the human,
@@ -139,7 +140,7 @@ every LinkedIn read, sync, and write, with no credits, top-ups, or per-action
 charges. Social Instagram is the same: $20 per connected Instagram account per
 month with all activity included. Social X is $20 per connected X account per
 month with 15,000 credits, one-month rollover, and $15 top-ups for another
-15,000 credits. The plans coexist; two accounts on each provider cost $80 per
+15,000 credits. The plans coexist; two accounts on each provider cost $120 per
 month and include 30,000 X credits. Re-run bare `social account` any time to
 confirm a connected-account row exists for the platform.
 
