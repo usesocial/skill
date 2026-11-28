@@ -68,11 +68,15 @@ purchases a provider plan. Once ready, preserve `user`, `scope`, and exact
 only what the user asked for.
 
 `account_quote` accepts `{ platform, accountId? }` and never charges. It returns
-`quote.summary` (amount due now, currency, recurring price and interval, seat
-change, and any proration, trial or usage charges) and a 15-minute
-`quote.approvalURL`. Tell the user the summary and give them the link. Only the
-user can approve, on that page; saving a card or granting provider access is not
-approval.
+one of three cases. `quote: null` means no purchase is needed (existing paid or
+comped capacity covers it): call `account_connect` with the returned
+`accountId`. `quote.status: "approved"` means the user already approved it: call
+`account_connect`. Otherwise it returns `quote.summary` (amount due now,
+currency, recurring price and interval, seat change, and any proration, trial,
+usage or automatic top-up charges) and a 15-minute `quote.approvalURL`: tell the
+user the summary and give them the link. Only the user can approve, on that page
+in their own browser; the MCP or CLI credential cannot, and saving a card or
+granting provider access is not approval.
 
 `account_connect` accepts `{ platform, accountId? }`, creates or resumes a
 partial `connected_accounts` row, and charges for only that provider's plan or
@@ -84,7 +88,10 @@ before calling again. An approval lasts 30 minutes. Follow `step`:
 `purchase_approval` (nothing charged; surface the new `quote` and its link),
 `bank_action` (surface `paymentURL`), `billing_retry` (call again),
 `provider_consent` (surface `connectURL`), `connected` (provider account and
-seat verified; only now report it connected), `expired` or `failed`. A declined
+seat verified; only now report it connected), `expired` or `failed`. A `failed`
+result with `account_connect_verification_unavailable` or
+`account_connect_seat_unverified` means linked but not yet verified: call again
+with the same `accountId` and don't report it connected. A declined
 purchase ends as `failed` with `purchase_declined` and `retryable: false`: tell
 the user nothing was charged and stop. Replaying a
 connected ID is stable. Omit the ID after completion only to connect another

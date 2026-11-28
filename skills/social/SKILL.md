@@ -264,7 +264,7 @@ Exit codes:
 
 Read commands work with `read`. Writes need `read,write`; `scope_missing` means the user needs a new login with Write selected.
 
-Social LinkedIn costs $20 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is covered by that seat, with no credits, top-ups, or per-action charges. Social X costs $20 per connected X account per month, includes 15,000 credits per X account with one-month rollover, and tops up 15,000 credits for $15. Social Instagram costs $20 per connected Instagram account per month, with all activity included and no credits, top-ups, or per-action charges. The plans can coexist.
+Social LinkedIn costs $20 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is covered by that seat, with no credits, top-ups, or per-action charges. Social X costs $20 per connected X account per month, includes 15,000 credits per X account with one-month rollover, and tops up 15,000 credits for $15. Social Instagram costs $20 per connected Instagram account per month, with all activity included and no credits, top-ups, or per-action charges. The plans can coexist. Older Social Pro accounts meter LinkedIn usage instead, so before any purchase quote the returned `quote.terms`, not these list prices.
 
 X upstream calls spend credits. SQL reads cost zero. Before high-fanout X reads, inspect:
 

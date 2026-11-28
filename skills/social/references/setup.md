@@ -139,14 +139,17 @@ account or creates one. When the selected provider's plan or next seat must be
 bought, it charges nothing and returns `step: "purchase_approval"` with a
 `quote` and its approval link. Capture `accountId`, tell the user the quote, have
 them approve it in the browser, then call
-`social account connect <platform> --account-id <accountId>`. The approved charge
-runs once on that call; if the price changed, you get a fresh quote instead. Social LinkedIn costs $20
-per connected LinkedIn account per month. Every LinkedIn read, sync, and write is
-covered by that seat, with no credits, top-ups, or per-action charges. Social
-Instagram costs $20 per connected Instagram account per month on the same terms.
-Social X
-costs $20 per connected X account per month, includes 15,000
-credits with one-month rollover, and offers $15 top-ups for another 15,000
+`social account connect <platform> --account-id <accountId>`, which resumes the
+same attempt. For LinkedIn and Instagram the approval page itself starts the
+charge when the user continues from it; X charges when the browser finishes X
+sign-in. Either way the charge runs once, and if the terms changed you get a
+fresh quote instead. Read prices from the returned `quote.terms` and
+`quote.summary`, not from this guide: plans, legacy Social Pro seats (whose
+LinkedIn usage is metered), proration and automatic top-ups vary by account.
+As a guide, Social LinkedIn and Social Instagram cost $20 per connected account
+per month with usage included, and Social X costs $20 per connected account per
+month with 15,000 included credits (one-month rollover) and automatic $15 top-ups
+for another 15,000
 credits. Both subscriptions can coexist. Once billing is ready, connect returns
 `{ status: "pending_approval", accountId, platform, connectURL }` and prints
 `Open this URL: <url>`; surface `connectURL` to the user, have them approve in
