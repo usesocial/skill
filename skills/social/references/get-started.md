@@ -116,10 +116,11 @@ connection:
 social account connect linkedin --account-id <accountId>
 ```
 
-Connect shows the price before any charge. Without a saved card,
-`pending_billing.paymentURL` is a checkout that shows the price; paying it
-approves the purchase and continues to provider sign-in. Otherwise, a
-call that would buy a seat charges nothing and returns `pending_billing` with
+Connect shows the price before any charge. A `pending_billing` `paymentURL` is a page that shows the price: a checkout
+when the plan needs a card (paying it approves the purchase and continues to
+provider sign-in), or, for X, the Social done page, where the user confirms the
+price. X signs in first and bills after. Otherwise, a call that would buy a seat
+charges nothing and returns `pending_billing` with
 `requiredAction.code: "purchase_confirmation_required"`, the seats and price in
 `requiredAction.reason`, and `requiredAction.quote`. Tell the user that price
 and ask them to approve it. Only after they agree, retry with the same account

@@ -129,15 +129,15 @@ surface the code and never silently start another purchase.
 
 The first call without `--account-id` resumes an active unexpired partial
 account or creates one. Capture `accountId` and pass it on every retry.
-Connect shows the price before any charge. Without a saved card,
-`pending_billing.paymentURL` is a checkout that shows the price; paying it
-approves the purchase and continues to provider sign-in. Otherwise, a
-call that would buy a seat charges nothing and returns `pending_billing` with
+Connect shows the price before any charge. A `pending_billing` `paymentURL` is a page that shows the price: a checkout
+when the plan needs a card (paying it approves the purchase and continues to
+provider sign-in), or, for X, the Social done page, where the user confirms the
+price. X signs in first and bills after. Otherwise, a call that would buy a seat
+charges nothing and returns `pending_billing` with
 `requiredAction.code: "purchase_confirmation_required"`, the seats and price in
 `requiredAction.reason`, and `requiredAction.quote`. Tell the user that price
 and ask them to approve it. Only after they agree, retry with the same account
-ID and `--confirm <requiredAction.quote>`. In a terminal, connect asks before it buys. X runs
-sign-in first and shows its price on the done page.
+ID and `--confirm <requiredAction.quote>`. In a terminal, connect asks before it buys.
 Social LinkedIn costs $20
 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is
 covered by that seat, with no credits, top-ups, or per-action charges. Social
@@ -146,12 +146,12 @@ Social X
 costs $20 per connected X account per month, includes 15,000
 credits with one-month rollover, and offers $15 top-ups for another 15,000
 credits. Both subscriptions can coexist. Once billing is ready, connect returns
-`{ status: "pending_approval", accountId, platform, connectURL }` and prints
-`Open this URL: <url>`; surface `connectURL` to the user, have them approve in
+`{ status: "pending_approval", accountId, platform, connectURL }`; surface
+`connectURL` to the user, have them approve in
 the browser/profile they want to use, then call `connect` again with the same
 ID. Replaying a connected ID is stable; omit `--account-id` after completion only
 to connect another account. Interactive
-connect prints the same URL and polls until the connection appears in bare
+connect prints `Open this URL: <url>` and polls until the connection appears in bare
 `social account`. Once the partial row is complete it returns
 `{ status: "connected", accountId, platform, account }`. Bare `social account`
 also shows the connected-account row. `reconnect` remains the interactive
