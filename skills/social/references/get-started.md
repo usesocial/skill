@@ -48,8 +48,7 @@ poll. The states:
 | `.status`          | Meaning                                   | What you do |
 | ------------------ | ----------------------------------------- | ----------- |
 | `pending_approval` | Device flow started; awaiting approval.   | Surface `verificationURL` to the human; poll again. |
-| `pending_billing`  | A reusable payment method is not ready.   | Surface `checkoutURL`; poll again after card authorization. |
-| `ready`            | Authentication and card setup are complete. | Go to Step 3. |
+| `ready`            | Authentication is complete.               | Go to Step 3. |
 | `expired`          | The code lapsed before approval.          | Re-run `setup` to restart cleanly. |
 | `error`            | Surface `.message`; stop.                 | |
 
@@ -86,23 +85,15 @@ social account setup   # call again; same JSON contract, advanced one step
 If it returns `expired`, tell the user the code lapsed and re-run `setup` to
 issue a fresh `verificationURL`.
 
-After authentication, setup can return `pending_billing` with `checkoutURL`.
-Surface that URL so the user can authorize a reusable card through Autumn
-`setupPayment`, then poll `social account setup` again until it returns `ready`.
-This checkout does not select, attach, or purchase a provider plan.
-
 The setup grant defaults to `read,write`, which is required for onboarding.
 Do **not** background `setup`, pipe `yes` into it, or loop it without a cap.
 
 ## Step 3 — Connect a platform
 
-`setup` authenticates the Social account and establishes the reusable payment
-method. The platform-specific connect command creates or resumes a partial
-`connected_accounts` row and purchases only that provider's plan or next seat,
-or the applicable legacy Social Pro seat during transition, normally charging
-the stored card directly. Connect returns
-a payment URL only when the bank requires customer action. Like setup, connect
-is pollable in a non-TTY shell:
+Ask the user which platforms they want to connect, and connect only those;
+never assume all of them. Each platform-specific connect command creates or
+resumes a partial `connected_accounts` row. Like setup, connect is pollable in a
+non-TTY shell:
 
 ```bash
 social account connect linkedin   # or: social account connect instagram, social account connect x
@@ -111,7 +102,7 @@ social account connect linkedin   # or: social account connect instagram, social
 | `.status`          | Meaning                                  | What you do |
 | ------------------ | ---------------------------------------- | ----------- |
 | `connected`        | Account is linked.                       | Done; show `.account.username`. Replaying this connected `accountId` is stable. |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` only when present; retry with the returned `accountId`. |
+| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` when present. For `purchase_confirmation_required`, get approval of the quoted price, then retry with `--confirm`. |
 | `pending_approval` | Awaiting browser approval.               | Surface `connectURL`; retry with the returned `accountId`. |
 
 Terminal connection responses include a machine-readable `.code` and `.retryable`;
@@ -125,9 +116,18 @@ connection:
 social account connect linkedin --account-id <accountId>
 ```
 
-A `pending_billing` response carries a `paymentURL` only when the bank requires
-customer action, such as 3-D Secure. Surface it to the human, have them approve
-the payment, then call connect again with the same `accountId`.
+Connect shows the price before any charge. Without a saved card,
+`pending_billing.paymentURL` is a checkout that shows the price; paying it
+approves the purchase and continues to provider sign-in. With a saved card, a
+call that would buy a seat charges nothing and returns `pending_billing` with
+`requiredAction.code: "purchase_confirmation_required"` and the price in
+`requiredAction.reason`. Tell the user that price and ask them to approve it.
+Only after they agree, retry with the same account ID and `--confirm`:
+
+```bash
+social account connect linkedin --account-id <accountId> --confirm
+```
+
 A `pending_approval` response carries a `connectURL` — surface it to the human,
 ask them to approve in the browser/profile they want to use, then call connect
 again with the same ID. When it returns `connected`, confirm the linked

@@ -59,21 +59,24 @@ The default grant includes read and write scopes. The OAuth consent screen lists
 the exact scopes before they are granted. Writes execute immediately; the MCP
 client owns confirmation before calling them.
 
-After OAuth authorization, call `account_setup` with no arguments. This tool is
-a mutation because it uses Autumn `setupPayment` to authorize a reusable card.
-If it returns `pending_billing`, surface `checkoutURL` and invoke the exact
-`account_setup` entry in `nextTools` after approval. Setup never selects or
-purchases a provider plan. Once ready, preserve `user`, `scope`, and exact
-`capabilities`, then follow its provider-specific `nextTools`.
+After OAuth authorization, call `account_setup` with no arguments. It only
+confirms the sign-in and never touches billing. Preserve `user`, `scope`, and
+exact `capabilities`. Its `nextTools` list one `account_connect` per platform:
+ask the user which ones they want, and connect only those.
 
-`account_connect` accepts `{ platform, accountId? }`, creates or resumes a
-partial `connected_accounts` row, and can charge the stored card for only that
-provider's plan or next seat, or the applicable legacy Social Pro seat during
-transition. Omit `accountId` on the first call, then use the exact returned ID
-from every `nextTools` retry. Surface
-`paymentURL` only when `pending_billing` requires customer action; after that,
-surface the hosted `connectURL` from `pending_approval`. Replaying a connected
-ID is stable. Omit the ID after completion only to connect another account.
+`account_connect` accepts `{ platform, accountId?, confirm? }` and creates or
+resumes a partial `connected_accounts` row. Omit `accountId` on the first call,
+then use the exact returned ID from every `nextTools` retry.
+Connect shows the price before any charge. Without a saved card,
+`pending_billing.paymentURL` is a checkout that shows the price; paying it
+approves the purchase and continues to provider sign-in. With a saved card, a
+call that would buy a seat charges nothing and returns `pending_billing` with
+`requiredAction.code: "purchase_confirmation_required"` and the price in
+`requiredAction.reason`. Tell the user that price and ask them to approve it.
+Only after they agree, retry with the same account ID and `confirm: true`; the result's
+`message` repeats this. Then surface the hosted `connectURL` from
+`pending_approval`. Replaying a connected ID is stable. Omit the ID after
+completion only to connect another account.
 
 `linkedin_post`, `linkedin_message`, `linkedin_comment`, `x_post`,
 `instagram_comment`, `instagram_comment_reply`, `instagram_message`,

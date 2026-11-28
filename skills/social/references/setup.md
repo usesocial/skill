@@ -76,8 +76,7 @@ human. The states (read `.status`, not the exit code):
 | `.status`           | Meaning                                            | Next step |
 | ------------------- | -------------------------------------------------- | --------- |
 | `pending_approval`  | Device flow started; awaiting browser approval.    | Surface `verificationURL`; call `setup` again to poll. |
-| `pending_billing`   | A reusable payment method is not ready.            | Surface `checkoutURL`; call `setup` again after card authorization. |
-| `ready`             | Authentication and card setup are complete.        | Continue to provider connection. |
+| `ready`             | Authentication is complete.                        | Ask which platforms to connect. |
 | `expired`           | The device code lapsed before approval (exit `4`). | Re-run `setup` to issue a fresh code. |
 | `needs_input`       | Interactive input was required but unavailable.    | Surface `.reason`; rerun appropriately. |
 | `error`             | Surface `.message`; stop.                          | |
@@ -89,11 +88,8 @@ an email, phone, magic link, or bearer. The setup grant defaults to
 `read,write`. The in-flight device code is persisted to
 `~/.social/device-login.json` (mode `0600`) between calls and removed once the
 flow resolves. Phone capture is interactive-only and best-effort. Once
-authenticated, setup calls Autumn `setupPayment`. It returns `pending_billing`
-with `checkoutURL` until the user authorizes a reusable card; the checkout never
-selects, attaches, or purchases a provider plan. Once the payment method is
-ready, setup returns the backend's safe user, normalized scope, exact
-capabilities, and provider connection choices.
+authenticated, setup returns the backend's safe user, normalized scope, exact
+capabilities, and provider connection choices. Setup never touches billing.
 **Do not background `setup`, pipe `yes` into it, or poll it without a cap.**
 The full onboarding walk-through is in
 `references/get-started.md`.
@@ -109,8 +105,8 @@ false }`, so agents can hand the URL to the user.
 
 ## Connecting a platform account
 
-`account setup` authenticates the user and authorizes a reusable payment method.
-Each platform connect command then creates or resumes its own partial
+`account setup` authenticates the user. Ask which platforms they want, then run
+only those connect commands. Each one creates or resumes its own partial
 `connected_accounts` row:
 
 ```bash
@@ -124,7 +120,7 @@ per call, no waiting:
 
 | `.status`          | Meaning                              | Next step |
 | ------------------ | ------------------------------------ | --------- |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` only when present; retry with the returned `accountId`. |
+| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` when present. For `purchase_confirmation_required`, get approval of the quoted price, then retry with `--confirm`. |
 | `pending_approval` | No account linked yet.               | Surface `connectURL`; retry with the returned `accountId`. |
 | `connected`        | Account is linked (`.account`).      | Done; exact-ID replay returns this result. |
 
@@ -132,13 +128,15 @@ Terminal connection responses include a machine-readable `.code` and `.retryable
 surface the code and never silently start another purchase.
 
 The first call without `--account-id` resumes an active unexpired partial
-account or creates one, purchasing only the selected provider's plan or next
-seat, or the applicable legacy Social Pro seat during transition. It normally
-charges the payment method established during setup and returns
-`{ status: "pending_billing", accountId, platform, paymentURL }` only when the
-bank requires customer action. Capture `accountId`, surface `paymentURL`, have
-the user approve the payment, then call
-`social account connect <platform> --account-id <accountId>`. Social LinkedIn costs $20
+account or creates one. Capture `accountId` and pass it on every retry.
+Connect shows the price before any charge. Without a saved card,
+`pending_billing.paymentURL` is a checkout that shows the price; paying it
+approves the purchase and continues to provider sign-in. With a saved card, a
+call that would buy a seat charges nothing and returns `pending_billing` with
+`requiredAction.code: "purchase_confirmation_required"` and the price in
+`requiredAction.reason`. Tell the user that price and ask them to approve it.
+Only after they agree, retry with the same account ID and `--confirm`. In a terminal, connect asks before it buys.
+Social LinkedIn costs $20
 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is
 covered by that seat, with no credits, top-ups, or per-action charges. Social
 Instagram costs $20 per connected Instagram account per month on the same terms.
