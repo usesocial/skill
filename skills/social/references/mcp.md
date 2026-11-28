@@ -78,7 +78,9 @@ and ask them to approve it. Only after they agree, retry with the same account
 ID and `confirm` set to that quote; the result's
 `message` repeats this. Then surface the hosted `connectURL` from
 `pending_approval`. Replaying a connected ID is stable. Omit the ID after
-completion only to connect another account.
+completion only to connect another account. A retry that returns a different quote means the price or seat count changed:
+show the new price and ask again. `requiredAction.code: "billing_retry_required"`
+means billing was busy and nothing was charged; retry the same call.
 
 `linkedin_post`, `linkedin_message`, `linkedin_comment`, `x_post`,
 `instagram_comment`, `instagram_comment_reply`, `instagram_message`,

@@ -137,7 +137,9 @@ charges nothing and returns `pending_billing` with
 `requiredAction.code: "purchase_confirmation_required"`, the seats and price in
 `requiredAction.reason`, and `requiredAction.quote`. Tell the user that price
 and ask them to approve it. Only after they agree, retry with the same account
-ID and `--confirm <requiredAction.quote>`. In a terminal, connect asks before it buys.
+ID and `--confirm <requiredAction.quote>`. In a terminal, connect asks before it buys. A retry that returns a different quote means the price or seat count changed:
+show the new price and ask again. `requiredAction.code: "billing_retry_required"`
+means billing was busy and nothing was charged; retry the same call.
 Social LinkedIn costs $20
 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is
 covered by that seat, with no credits, top-ups, or per-action charges. Social

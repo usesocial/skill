@@ -12,8 +12,10 @@ Run it when the user says "let's get started with /social", "set me up", "log me
 in", or asks to connect LinkedIn, Instagram, or X for the first time. The install/account
 checks, login polling, and connect polling below are free, non-blocking checks.
 An X live read used to size the first sync costs cents, so run it when it helps
-and mention the spend. Never estimate or request approval for LinkedIn or
-Instagram action costs because the monthly seat covers them.
+and mention the spend. LinkedIn and Instagram actions have no per-action cost to
+estimate, because the monthly seat covers them. Buying a seat is different:
+when connect returns `purchase_confirmation_required`, always state the quoted
+price and get the user's yes before confirming.
 
 ## The shape of onboarding
 
