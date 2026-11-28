@@ -140,7 +140,7 @@ and ask them to approve it. Only after they agree, retry with the same account
 ID and `--confirm <requiredAction.quote>`. In a terminal, connect asks before it buys. A retry that returns a different quote means the price or seat count changed:
 show the new price and ask again. `requiredAction.code: "billing_retry_required"`
 means billing was busy or still settling; retry the same call without asking
-again. A retry never charges twice, and a seat already bought goes to this account.
+again. A retry never charges twice; a seat already bought is used before another is priced.
 Social LinkedIn costs $20
 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is
 covered by that seat, with no credits, top-ups, or per-action charges. Social
