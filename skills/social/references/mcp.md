@@ -80,7 +80,8 @@ ID and `confirm` set to that quote; the result's
 `pending_approval`. Replaying a connected ID is stable. Omit the ID after
 completion only to connect another account. A retry that returns a different quote means the price or seat count changed:
 show the new price and ask again. `requiredAction.code: "billing_retry_required"`
-means billing was busy and nothing was charged; retry the same call.
+means billing was busy or still settling; retry the same call without asking
+again. A retry never charges twice, and a seat already bought goes to this account.
 
 `linkedin_post`, `linkedin_message`, `linkedin_comment`, `x_post`,
 `instagram_comment`, `instagram_comment_reply`, `instagram_message`,
