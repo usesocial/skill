@@ -98,21 +98,22 @@ Do **not** background `setup`, pipe `yes` into it, or loop it without a cap.
 
 `setup` authenticates the Social account and establishes the reusable payment
 method. The platform-specific connect command creates or resumes a partial
-`connected_accounts` row and purchases only that provider's plan or next seat,
-or the applicable legacy Social Pro seat during transition, normally charging
-the stored card directly. Connect returns
-a payment URL only when the bank requires customer action. Like setup, connect
-is pollable in a non-TTY shell:
+`connected_accounts` row. Before it buys that provider's plan or next seat, it
+returns a quote and an approval link, and charges nothing until the user
+approves those terms in the browser. Like setup, connect is pollable in a
+non-TTY shell:
 
 ```bash
 social account connect linkedin   # or: social account connect instagram, social account connect x
 ```
 
-| `.status`          | Meaning                                  | What you do |
-| ------------------ | ---------------------------------------- | ----------- |
-| `connected`        | Account is linked.                       | Done; show `.account.username`. Replaying this connected `accountId` is stable. |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` only when present; retry with the returned `accountId`. |
-| `pending_approval` | Awaiting browser approval.               | Surface `connectURL`; retry with the returned `accountId`. |
+| `.step`             | Meaning                                  | What you do |
+| ------------------- | ---------------------------------------- | ----------- |
+| `connected`         | Account and seat verified.               | Done; show `.account.username`. Replaying this connected `accountId` is stable. |
+| `purchase_approval` | Needs the user's purchase approval. Nothing was charged. | Tell the user `.quote.summary`, surface `.quote.approvalURL`; retry with the returned `accountId`. |
+| `bank_action`       | The bank wants a confirmation.           | Surface `paymentURL`; retry with the returned `accountId`. |
+| `billing_retry`     | Billing is still processing.             | Retry with the returned `accountId`. |
+| `provider_consent`  | Awaiting provider sign-in.               | Surface `connectURL`; retry with the returned `accountId`. |
 
 Terminal connection responses include a machine-readable `.code` and `.retryable`;
 surface the code and never silently start another purchase.
@@ -125,9 +126,11 @@ connection:
 social account connect linkedin --account-id <accountId>
 ```
 
-A `pending_billing` response carries a `paymentURL` only when the bank requires
-customer action, such as 3-D Secure. Surface it to the human, have them approve
-the payment, then call connect again with the same `accountId`.
+A `purchase_approval` step carries `.quote`: tell the human its `summary` and
+surface its `approvalURL`. Only they can approve, on that page; saving a card or
+signing in to the platform is not approval. A `bank_action` step carries a
+`paymentURL` for a bank confirmation such as 3-D Secure. After either, call
+connect again with the same `accountId`.
 A `pending_approval` response carries a `connectURL` — surface it to the human,
 ask them to approve in the browser/profile they want to use, then call connect
 again with the same ID. When it returns `connected`, confirm the linked

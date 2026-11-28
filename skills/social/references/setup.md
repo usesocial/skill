@@ -122,23 +122,24 @@ social account connect x           # X OAuth handshake
 Like setup, agent/non-TTY connect is a non-blocking **state machine** - one step
 per call, no waiting:
 
-| `.status`          | Meaning                              | Next step |
-| ------------------ | ------------------------------------ | --------- |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` only when present; retry with the returned `accountId`. |
-| `pending_approval` | No account linked yet.               | Surface `connectURL`; retry with the returned `accountId`. |
-| `connected`        | Account is linked (`.account`).      | Done; exact-ID replay returns this result. |
+| `.step`             | Meaning                              | Next step |
+| ------------------- | ------------------------------------ | --------- |
+| `purchase_approval` | The seat needs the user's approval. Nothing was charged. | Tell the user `.quote.summary`, surface `.quote.approvalURL` (also in `paymentURL`), retry with the returned `accountId`. |
+| `bank_action`       | The bank wants a confirmation.       | Surface `paymentURL`; retry with the returned `accountId`. |
+| `billing_retry`     | Billing is still processing.         | Retry with the returned `accountId`. |
+| `provider_consent`  | No account linked yet.               | Surface `connectURL`; retry with the returned `accountId`. |
+| `connected`         | Account and seat verified (`.account`). | Done; exact-ID replay returns this result. |
 
 Terminal connection responses include a machine-readable `.code` and `.retryable`;
 surface the code and never silently start another purchase.
 
 The first call without `--account-id` resumes an active unexpired partial
-account or creates one, purchasing only the selected provider's plan or next
-seat, or the applicable legacy Social Pro seat during transition. It normally
-charges the payment method established during setup and returns
-`{ status: "pending_billing", accountId, platform, paymentURL }` only when the
-bank requires customer action. Capture `accountId`, surface `paymentURL`, have
-the user approve the payment, then call
-`social account connect <platform> --account-id <accountId>`. Social LinkedIn costs $20
+account or creates one. When the selected provider's plan or next seat must be
+bought, it charges nothing and returns `step: "purchase_approval"` with a
+`quote` and its approval link. Capture `accountId`, tell the user the quote, have
+them approve it in the browser, then call
+`social account connect <platform> --account-id <accountId>`. The approved charge
+runs once on that call; if the price changed, you get a fresh quote instead. Social LinkedIn costs $20
 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is
 covered by that seat, with no credits, top-ups, or per-action charges. Social
 Instagram costs $20 per connected Instagram account per month on the same terms.
