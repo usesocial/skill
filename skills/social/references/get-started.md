@@ -12,8 +12,10 @@ Run it when the user says "let's get started with /social", "set me up", "log me
 in", or asks to connect LinkedIn, Instagram, or X for the first time. The install/account
 checks, login polling, and connect polling below are free, non-blocking checks.
 An X live read used to size the first sync costs cents, so run it when it helps
-and mention the spend. Never estimate or request approval for LinkedIn or
-Instagram action costs because the monthly seat covers them.
+and mention the spend. LinkedIn and Instagram actions have no per-action cost to
+estimate, because the monthly seat covers them. Buying a seat is different:
+when connect returns `purchase_confirmation_required`, always state the quoted
+price and get the user's yes before confirming.
 
 ## The shape of onboarding
 
@@ -32,13 +34,13 @@ Bare `social account` answers install + login + connection in one free call. Do
 not probe with a metered X live read.
 
 ```bash
-social account 2>&1 | head -c 600
+social account 2>&1
 ```
 
 - `command not found: social` → ask the user to install:
   `curl -fsSL https://usesocial.dev/install.sh | bash` (or
   `brew install usesocial/tap/cli`). Then re-run the check.
-- Otherwise read `.status` and continue to Step 2.
+- Otherwise read `whoami.status` and `accounts`, then continue to Step 2.
 
 ## Step 2 — Set up the Social account (non-TTY poll loop)
 
@@ -48,8 +50,7 @@ poll. The states:
 | `.status`          | Meaning                                   | What you do |
 | ------------------ | ----------------------------------------- | ----------- |
 | `pending_approval` | Device flow started; awaiting approval.   | Surface `verificationURL` to the human; poll again. |
-| `pending_billing`  | A reusable payment method is not ready.   | Surface `checkoutURL`; poll again after card authorization. |
-| `ready`            | Authentication and card setup are complete. | Go to Step 3. |
+| `ready`            | Authentication is complete.               | Go to Step 3. |
 | `expired`          | The code lapsed before approval.          | Re-run `setup` to restart cleanly. |
 | `error`            | Surface `.message`; stop.                 | |
 
@@ -86,23 +87,15 @@ social account setup   # call again; same JSON contract, advanced one step
 If it returns `expired`, tell the user the code lapsed and re-run `setup` to
 issue a fresh `verificationURL`.
 
-After authentication, setup can return `pending_billing` with `checkoutURL`.
-Surface that URL so the user can authorize a reusable card through Autumn
-`setupPayment`, then poll `social account setup` again until it returns `ready`.
-This checkout does not select, attach, or purchase a provider plan.
-
 The setup grant defaults to `read,write`, which is required for onboarding.
 Do **not** background `setup`, pipe `yes` into it, or loop it without a cap.
 
 ## Step 3 — Connect a platform
 
-`setup` authenticates the Social account and establishes the reusable payment
-method. The platform-specific connect command creates or resumes a partial
-`connected_accounts` row and purchases only that provider's plan or next seat,
-or the applicable legacy Social Pro seat during transition, normally charging
-the stored card directly. Connect returns
-a payment URL only when the bank requires customer action. Like setup, connect
-is pollable in a non-TTY shell:
+Ask the user which platforms they want to connect, and connect only those;
+never assume all of them. Each platform-specific connect command creates or
+resumes a partial `connected_accounts` row. Like setup, connect is pollable in a
+non-TTY shell:
 
 ```bash
 social account connect linkedin   # or: social account connect instagram, social account connect x
@@ -111,7 +104,7 @@ social account connect linkedin   # or: social account connect instagram, social
 | `.status`          | Meaning                                  | What you do |
 | ------------------ | ---------------------------------------- | ----------- |
 | `connected`        | Account is linked.                       | Done; show `.account.username`. Replaying this connected `accountId` is stable. |
-| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` only when present; retry with the returned `accountId`. |
+| `pending_billing`  | The selected provider seat needs billing. | Surface `paymentURL` when present. For `purchase_confirmation_required`, get approval of the quoted price, then retry with `--confirm <requiredAction.quote>`. |
 | `pending_approval` | Awaiting browser approval.               | Surface `connectURL`; retry with the returned `accountId`. |
 
 Terminal connection responses include a machine-readable `.code` and `.retryable`;
@@ -125,9 +118,20 @@ connection:
 social account connect linkedin --account-id <accountId>
 ```
 
-A `pending_billing` response carries a `paymentURL` only when the bank requires
-customer action, such as 3-D Secure. Surface it to the human, have them approve
-the payment, then call connect again with the same `accountId`.
+Connect shows the price before any charge. A `pending_billing` `paymentURL` is a page that shows the price: a checkout
+when the plan needs a card (paying it approves the purchase and continues to
+provider sign-in), or, for X, the Social done page, where the user confirms the
+price. X signs in first and bills after. Otherwise, a call that would buy a seat
+charges nothing and returns `pending_billing` with
+`requiredAction.code: "purchase_confirmation_required"`, the seats and price in
+`requiredAction.reason`, and `requiredAction.quote`. Tell the user that price
+and ask them to approve it. Only after they agree, retry with the same account
+ID and `--confirm <requiredAction.quote>`:
+
+```bash
+social account connect linkedin --account-id <accountId> --confirm "<requiredAction.quote>"
+```
+
 A `pending_approval` response carries a `connectURL` — surface it to the human,
 ask them to approve in the browser/profile they want to use, then call connect
 again with the same ID. When it returns `connected`, confirm the linked
@@ -139,7 +143,7 @@ every LinkedIn read, sync, and write, with no credits, top-ups, or per-action
 charges. Social Instagram is the same: $20 per connected Instagram account per
 month with all activity included. Social X is $20 per connected X account per
 month with 15,000 credits, one-month rollover, and $15 top-ups for another
-15,000 credits. The plans coexist; two accounts on each provider cost $80 per
+15,000 credits. The plans coexist; two accounts on each provider cost $120 per
 month and include 30,000 X credits. Re-run bare `social account` any time to
 confirm a connected-account row exists for the platform.
 

@@ -1,6 +1,6 @@
 # LinkedIn - `social linkedin`
 
-Shared rules live in `SKILL.md`: `sync` pulls own data into the local mirror, `sql` reads it locally, named reads hit the live network, and writes act. Every LinkedIn read, sync, and write is covered by the monthly seat, with no credits, top-ups, or per-action charges. Never request cost approval for a LinkedIn command; outward and destructive actions still require safety confirmation.
+Shared rules live in `SKILL.md`: `sync` pulls own data into the local mirror, `sql` reads it locally, named reads hit the live network, and writes act. Every LinkedIn read, sync, and write is covered by the monthly seat, with no credits, top-ups, or per-action charges. Never request cost approval for a LinkedIn read, sync, or write (buying the seat at connect is the exception: confirm its quoted price first); outward and destructive actions still require safety confirmation.
 
 `social linkedin <command>`. `posts`, `connections`, and people/company/post search use `--cursor` from `.meta.cursor`; comments, reactions, company jobs, and job search use `--limit` and `--offset`. `page visitors` has no pagination. Offset totals appear in `.meta.totalCount` when the provider reports one. List output is `.items[]`; single-resource output is `.data`.
 
