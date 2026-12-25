@@ -31,12 +31,28 @@ Live reads are for fresh data or someone else's graph. Your own graph and posts 
 | Command | Args | Notes |
 | --- | --- | --- |
 | `tweet <target>` | field flags, `--account`, `-H/--header` | Single post by `post_id:<id>` or URL. |
-| `replies <target>` | `--limit 10-100`, `--cursor`, field flags, `--account` | Replies to `post_id:<id>`, `conversation_id:<id>`, or a post URL. |
+| `replies <target>` | `--limit 10-100`, `--cursor`, field flags, `--account`, `-H/--header` | Replies from the last 7 days to `post_id:<id>`, `conversation_id:<id>`, or a post URL. |
 | `quotes <target>` | `--limit`, `--cursor`, field flags, `--account`, `-H/--header` | Quote posts of a post. |
 | `likers <target>` | `--limit`, `--cursor`, `--user-fields`, `--account`, `-H/--header` | Users who liked a post. |
 | `reposters <target>` | `--limit`, `--cursor`, `--user-fields`, `--account`, `-H/--header` | Users who reposted a post. |
 
 Field flags extend default comma-separated presets and de-dupe repeated fields. Liked, mentions, quotes, replies, tweet, and tweets use safe tweet/user/media/poll/place defaults. When the response includes expansion users, the CLI joins them into each post's `.author`; if a post still has only `author_id`, budget a `profile profile_id:<id>` follow-up when the author name matters.
+
+## Lists
+
+`<list>` is `list_id:<id>` or an X list URL. `owned` and `followed` default to the selected account.
+
+| Command | Args | Notes |
+| --- | --- | --- |
+| `lists owned [target]` / `lists followed [target]` | `--limit 1-100`, `--cursor`, `--account`, `-H/--header` | Lists a user owns or follows. |
+| `lists get <list>` | `--account`, `-H/--header` | One list. |
+| `list members <list>` | `--limit 1-100`, `--cursor`, `--account`, `-H/--header` | Members of a list. |
+| `lists create <name>` | `--description`, `--private`, `--account` | Create a list. |
+| `lists update <list>` | `--name`, `--description`, `--private` or `--public`, `--account` | Change a list. |
+| `lists delete <list>` | `--account` | Delete a list. |
+| `list add <list> <user...>` / `list remove <list> <user...>` | `--account` | Add or remove members. |
+
+The writes follow the same rule as below.
 
 ## Writes
 
@@ -44,7 +60,7 @@ A direct instruction from the user is the approval. Check in first when they ask
 
 | Command | Args | Notes |
 | --- | --- | --- |
-| `post` | body from stdin | Public post. |
+| `post` | body from stdin, `--reply-to <post>`, `--media <path>`, `--poll-option`, `--poll-duration`, `--reply-settings`, `--account` | Public post, or a reply with `--reply-to`. Repeat `--media` for up to 4 images, or attach 1 GIF or 1 video. A poll takes 2-4 `--poll-option` flags plus `--poll-duration <minutes>`, and no media. `--reply-settings` is `following`, `mentionedUsers`, `subscribers`, or `verified`. |
 | `message <recipients>` | body from stdin | DM to chat URL, `chat_id:<id>`, `@username`, profile URL, or `profile_id:<id>`; comma-separate profile targets for a group. |
 | `like <target>` / `unlike <target>` | `--account` | Like or unlike a post. |
 | `repost <target>` / `unrepost <target>` | `--account` | Repost or undo repost. |

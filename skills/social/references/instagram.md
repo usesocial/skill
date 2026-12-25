@@ -76,11 +76,11 @@ A direct instruction from the user is the approval. Check in first when they ask
 | `post` | caption from stdin (optional); `--media` (required, repeatable), `--location-id`, `--account` | Publish a feed post. Pass at least one image or video, and repeat `--media` for a carousel. Media caps at 20 MB combined. Over MCP, `instagram_post` takes images only. |
 | `story` | caption from stdin (optional); `--media` (required), `--location-id`, `--location-name`, `--account` | Publish a story from exactly one image or video, up to 20 MB. Pass `--location-id` and `--location-name` together. Over MCP, `instagram_story` takes an image only. |
 | `posts delete <target>` | `--account` | Delete a post. |
-| `posts unreact <target>` | `--body`, `--account` | Remove your post reaction. |
+| `posts unreact <target>` | `--type`, `--body`, `--account` | Remove your post reaction. |
 | `comment <target>` | body from stdin; `--media`, `--account` | Comment on a post. |
 | `comments reply <post-id> <comment-id>` | body from stdin; `--media`, `--account` | Reply to a comment. |
 | `comments react <post-id> <comment-id>` | `--type`, `--body`, `--account` | Like a comment. `instagram_like` is the default and the only comment reaction type. |
-| `comments unreact <post-id> <comment-id>` | `--body`, `--account` | Remove your comment reaction. |
+| `comments unreact <post-id> <comment-id>` | `--type`, `--body`, `--account` | Remove your comment reaction. |
 | `react <target>` | `--type`, `--body`, `--account` | Like a post. `instagram_like` is the default and the only post reaction type. |
 | `follow <target>` | `--account` | Follow a profile. |
 | `unfollow <target>` | `--account` | Unfollow a profile. |
@@ -91,7 +91,7 @@ A direct instruction from the user is the approval. Check in first when they ask
 | `messages remove-participant <chat> <user>` | `--account` | Remove a conversation participant. |
 | `message read <chat> <message>` | `--account` | Mark a message read. |
 | `message react <chat> <message>` | `--type <emoji>`, `--body`, `--account` | React to a message with an emoji. |
-| `message unreact <chat> <message>` | `--body`, `--account` | Remove your message reaction. |
+| `message unreact <chat> <message>` | `--type`, `--body`, `--account` | Remove your message reaction. |
 | `message edit <chat> <message>` | new text from stdin; `--account` | Edit one of your own messages. |
 | `message delete <chat> <message>` | `--account` | Delete one of your own messages. |
 | `requests accept <request-id>` | `--account` | Accept a relation request. |
@@ -125,13 +125,13 @@ Syncable collections: `messages`, `posts`, `followers`, `following`. `messages` 
 social instagram sync
 social instagram sync messages
 social instagram sync followers
-social instagram sync following --since 2026-05-04 --timeout 900
+social instagram sync messages --since 2026-05-04 --timeout 900
 social instagram sql
 ```
 
 Public views: `ig_profiles`, `ig_conversations`, `ig_messages`, `ig_posts`, `ig_followers`, `ig_following`. Each view has a `<table>_raw` twin with upstream JSON in `raw`.
 
-Bare `sync` returns `{ data, meta }`; `.data[]` lists rows with `collection`, `table`, `supportsSince`, `lastSyncedAt`, `fresh`, `objectCount`, and `totalRows`. Followers and following require one full initial sync before `--since`; after that, `--since` is allowed. `messages` has TTL `0`, so freshness is never inferred from age; sync messages when you need latest inbox state. Other sync rows use the 15-minute freshness gate.
+Bare `sync` returns `{ data, meta }`; `.data[]` lists rows with `collection`, `table`, `supportsSince`, `lastSyncedAt`, `fresh`, `objectCount`, and `totalRows`. Followers and following don't accept `--since`, because Instagram gives no dates for them. `messages` has TTL `0`, so freshness is never inferred from age; sync messages when you need latest inbox state. Other sync rows use the 15-minute freshness gate.
 
 `sql` is read-only and runs locally. Query output is `{ account, items, meta }`; project rows with `.items[]`. Empty results are valid local truth; use bare `sql`, `rows`, `synced_at`, and `.meta.cache.tables[].lastSyncedAt` to judge local freshness.
 

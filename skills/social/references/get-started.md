@@ -151,21 +151,24 @@ confirm a connected-account row exists for the platform.
 
 For X, this is the first step that can spend credits. The pattern is:
 **estimate → state → confirm (at $5+) → run → verify.** A full-graph first sync
-usually clears $5 easily; a small targeted sync (say, just DMs) often does not,
-and can run once you have stated the estimate. Skip cost estimates and cost
-confirmations for every LinkedIn and Instagram read, sync, and write.
+can clear $5; a small targeted sync often does not, and can run once you have
+stated the estimate. Skip cost estimates and cost confirmations for every
+LinkedIn and Instagram read, sync, and write.
 
 ### 1. Estimate
 
-`sync` cost scales with how many objects it pulls. Read the per-collection rate
-from the schema, then use counts the user or previous local sync/status output
-already gave you. If you do not already know the count, say the estimate is
-rough until the first sync reports the exact spend.
+`sync` cost scales with how many objects it pulls. `social schema "x sync"` lists
+no rate, so use these:
 
-```bash
-# Rate: what the sync costs and how it is metered.
-social schema "x sync" | jq '.cost'
-```
+| Collection | USD per item |
+| --- | --- |
+| `followers`, `following`, `tweets`, `liked`, `bookmarks` | $0.0015 |
+| `mentions` | $0.0075 |
+| `messages` | $0.015 |
+
+Multiply by counts the user or previous local sync/status output already gave
+you. If you do not already know the count, say the estimate is rough until the
+first sync reports the exact spend.
 
 If you need a fresher X count than the user or local metadata can provide,
 `social x profile --account <@username>` is a metered live read; run it to
@@ -175,9 +178,9 @@ improve the estimate and mention the spend.
 
 Tell the human, in plain language, what the X sync will pull and roughly what it
 will cost — e.g. "Syncing your ~4,200 X followers reads each one upstream and is
-metered in usage dollars; at $0.015/item, that's roughly $63 before cache effects.
+metered in usage dollars; at $0.0015/item, that's roughly $6.30 before cache effects.
 Want me to run it?" Be honest that it is an estimate; the exact spend appears in
-`.meta.cost` when the response spends usage. If the estimate will likely run
+the sync output's `.data.usageUSDSpent`. If the estimate will likely run
 past the included usage, say so: nothing blocks — the account auto-tops-up $15
 of usage credits at a time, and that is the actual charge the human is agreeing
 to.
@@ -193,7 +196,8 @@ targeted syncs cost less and often duck under the threshold entirely.
 ### 4. Run
 
 ```bash
-social x sync followers      # or the specific collection the user approved
+# Or the specific collection the user approved. Save the output to read the spend.
+social x sync followers > /tmp/x-sync.json
 ```
 
 Where the collection supports it, `--since <ISO date>` pulls only newer items and
@@ -201,9 +205,12 @@ spends less usage than a full re-pull.
 
 ### 5. Verify
 
+Read the spend from the saved output. Do not run the sync again to see it: that
+run is metered too.
+
 ```bash
-# Actual spend for the call.
-social x sync followers | jq '.meta.cost // 0'
+# Actual spend for the sync.
+jq '.data.usageUSDSpent' /tmp/x-sync.json
 
 # Or audit after the fact.
 social account usage
