@@ -70,7 +70,7 @@ interactive terminal:
 curl -fsSL https://usesocial.dev/install.sh | bash
 ```
 
-Keep the skill current with `npx skills update social --global`. Re-run the relevant install command when you need to update the CLI.
+Keep the skill current with `npx skills update social --global`. To update the CLI, run `social update` and then the `updateCommand` it prints; re-running the setup command above skips an installed CLI.
 
 ## Configuration
 
@@ -81,4 +81,4 @@ Env vars are optional — defaults point at the hosted API:
 | `SOCIAL_API_URL` | `https://api.usesocial.dev/v1` | API base URL |
 | `SOCIAL_WEB_URL` | `https://usesocial.dev` | Device-approval web URL |
 
-For local development, point both at localhost. See `skills/social/references/setup.md` for the full setup, scope, and troubleshooting reference.
+For local development, point both at the URLs `just dev` serves. See `skills/social/references/setup.md` for the full setup, scope, and troubleshooting reference.

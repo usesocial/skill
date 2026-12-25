@@ -29,27 +29,13 @@ social account | jq '.accounts[] | select(.platform == "x") | {username, profile
 ```
 
 Read the shared X default with `social account default get x`.
-For an explicit account, use the same selector you would pass to `--account`.
+For an explicit account, pass `--account` to every `social x` command below.
 
-The cache filename is:
-
-```text
-~/.social/cache/x-<sanitized-selector>.db
-```
-
-Sanitization replaces every character outside `A-Z`, `a-z`, `0-9`, `.`, `_`,
-and `-` with `_`. For example, `@cyrusnewday` becomes:
-
-```text
-~/.social/cache/x-_cyrusnewday.db
-```
-
-Before importing, open or create the DB by running the free local sync-status
-command. Bare `sync` lists collections and initializes the local schema; it does
-not fetch follower pages.
+Bare `sql` is free. It creates the DB if needed and prints its path, so take the
+path from there instead of building it from the selector:
 
 ```bash
-social x sync >/dev/null
+social x sql --account "@username" | jq -r '.data.path'
 ```
 
 If the account is not connected, connect it first with `social account connect x`.
@@ -80,7 +66,11 @@ Recommended values:
 - `followers_count`, `following_count`, `tweet_count`, `listed_count`,
   `like_count`, `media_count`.
 
-Boolean columns are `1`, `0`, or empty. Unknown numeric/text fields can be empty.
+Boolean columns are `1`, `0`, or empty. Unknown numeric/text fields can be empty;
+the import stores them as `NULL`.
+
+Keep rows newest follower first, the order X returns them. The first row becomes
+the sync checkpoint.
 
 If the source is raw Wrapped JSON, generate the canonical CSV from the JSON
 objects. If the source is already CSV, map its headers into the canonical order.
@@ -93,8 +83,7 @@ Set the DB path and import timestamp:
 
 ```bash
 ACCOUNT_SELECTOR="@username"
-SANITIZED_SELECTOR="$(printf '%s' "$ACCOUNT_SELECTOR" | sed -E 's/[^A-Za-z0-9._-]/_/g')"
-DB="$HOME/.social/cache/x-${SANITIZED_SELECTOR}.db"
+DB="$(social x sql --account "$ACCOUNT_SELECTOR" | jq -r '.data.path')"
 CSV="/path/to/x-followers-import.csv"
 NOW_MS="$(date +%s)000"
 ```
@@ -107,19 +96,38 @@ DROP TABLE IF EXISTS _social_import_x_followers;
 CREATE TABLE _social_import_x_followers AS SELECT * FROM x_followers_raw WHERE 0;
 .mode csv
 .import --skip 1 "$CSV" _social_import_x_followers
-INSERT OR REPLACE INTO x_followers_raw SELECT * FROM _social_import_x_followers;
-DROP TABLE _social_import_x_followers;
+INSERT OR REPLACE INTO x_followers_raw SELECT
+  id, NULLIF(created_at,''), NULLIF(username,''), NULLIF(name,''),
+  NULLIF(description,''), NULLIF(location,''), NULLIF(url,''),
+  NULLIF(is_identity_verified,''), NULLIF(protected,''), NULLIF(verified,''),
+  NULLIF(verified_type,''), NULLIF(subscription_type,''), NULLIF(parody,''),
+  NULLIF(most_recent_tweet_id,''), NULLIF(pinned_tweet_id,''),
+  NULLIF(profile_banner_url,''), NULLIF(profile_image_url,''),
+  NULLIF(affiliation_badge_url,''), NULLIF(affiliation_description,''),
+  NULLIF(affiliation_url,''), NULLIF(subscription_subscribes_to_you,''),
+  NULLIF(followers_count,''), NULLIF(following_count,''), NULLIF(tweet_count,''),
+  NULLIF(listed_count,''), NULLIF(like_count,''), NULLIF(media_count,''),
+  raw, synced_at
+FROM _social_import_x_followers;
 INSERT INTO sync_state (collection, cursor, last_synced, object_count)
-VALUES ('x_followers', NULL, $NOW_MS, (SELECT count(*) FROM x_followers_raw))
+VALUES (
+  'x_followers',
+  (SELECT id FROM _social_import_x_followers ORDER BY rowid LIMIT 1),
+  $NOW_MS,
+  (SELECT count(*) FROM x_followers_raw)
+)
 ON CONFLICT(collection) DO UPDATE SET
   cursor = excluded.cursor,
   last_synced = excluded.last_synced,
   object_count = excluded.object_count;
+DROP TABLE _social_import_x_followers;
 SQL
 ```
 
-Use `cursor = NULL` only for a complete follower export. A null cursor tells the
-local mirror that the initial full walk is complete.
+`cursor` is the newest follower's ID. The next `social x sync followers` stops when
+it reaches that follower, billing about one page (up to 1,000 followers, $1.50)
+plus any newer ones. With a null cursor, or one that no longer follows the
+account, that sync reads and bills the whole list again.
 
 ## Verify
 

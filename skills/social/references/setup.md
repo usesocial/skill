@@ -191,18 +191,18 @@ The bearer token carries one of:
 `read,write` already covers LinkedIn Page invites and LinkedIn raw proxy writes;
 there is no separate Page scope.
 
-Mismatch surfaces as `scope_missing` (HTTP 403). Fix:
+Mismatch surfaces as `insufficient_scope` (HTTP 403). Fix:
 
 ```bash
 social account logout
 social account setup
 ```
 
-Choose Read + Write in the login prompt.
+Setup always asks for `read,write`; there is no scope to choose.
 
 ## Per-call account selection
 
-Every command accepts `--account <@username|profile_id:<id>>`. Without it the CLI uses that platform's shared server default. Use `social account default get <linkedin|instagram|x>` to inspect it and `social account default set <linkedin|instagram|x> <selector>` to change it across CLI and MCP. Use `--account` to override it for one call. Selectors resolve against bare `social account`.
+Every command accepts `--account <@username|profile_id:<id>>`. Without it the CLI uses that platform's shared server default. Use `social account default get <linkedin|instagram|x>` to inspect it and `social account default set <selector> <linkedin|instagram|x>` to change it across CLI and MCP. Use `--account` to override it for one call. Selectors resolve against bare `social account`.
 
 ## Caching
 
@@ -243,8 +243,8 @@ Defaults point at production; override only for local dev or staging:
 For local dev against the monorepo `just dev`:
 
 ```bash
-export SOCIAL_API_URL=http://localhost:8787/v1
-export SOCIAL_WEB_URL=http://localhost:3000
+export SOCIAL_API_URL="$(portless get api.usesocial)/v1"
+export SOCIAL_WEB_URL="$(portless get usesocial)"
 ```
 
 ## Error catalog
@@ -270,13 +270,14 @@ window.
 
 | Code                                                 | Meaning                                           | Fix                                                                      |
 | ---------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
-| `unauthenticated` / `Not signed in`                  | No bearer or expired.                             | `social account setup`.                                                  |
-| `scope_missing`                                      | Token has `read`, command needs `write`.          | `social account logout`, then `social account setup` and choose Read + Write. |
-| `platform_not_connected`                             | No connected account for that platform.           | `social account connect linkedin`, `social account connect instagram`, or `social account connect x`. |
+| `unauthorized` / `Not logged in`                     | No bearer or expired.                             | `social account setup`.                                                  |
+| `insufficient_scope`                                 | Token has `read`, command needs `write`.          | `social account logout`, then `social account setup`.                    |
+| `<platform>_account_not_connected` / `<platform> account is not connected` | No connected account for that platform. | `social account connect linkedin`, `social account connect instagram`, or `social account connect x`. |
+| `<platform> account needs reconnection`              | The connection lapsed; the account still exists.  | Run the returned `.body.command` (`social account reconnect <platform> <account>`), not `connect`. |
 | `account_not_found`                                  | `--account` value did not match.                  | `social account`, reuse the printed username/id.                           |
 | `endpoint_not_available_in_v1`                       | Path not in the adapter's allowlist.              | Pick a different command; do not retry.                                  |
 | `rate_limited`                                       | Upstream throttle hit.                            | LinkedIn retries short waits automatically; long waits exit `7` with resume guidance — re-run `retryCommand` after `resumeAt`. X quotas are tight on free tiers. |
-| `invalid_argument`                                   | A flag failed parsing/validation.                 | Check `--help`; the ranges in the platform references are authoritative. |
+| `Invalid input.` (`type: "ZodError"`)               | A flag failed parsing/validation.                 | Read `.issues`, then check `--help`; the ranges in the platform references are authoritative. |
 | `billing_seat_timed_out`                             | Seat purchase/payment action did not complete.    | Finish the printed billing URL, then resume with `social account connect <platform> --account-id <accountId>`. |
 | `no_available_seat`                                  | Legacy/direct API path has no remaining seat.     | Re-run CLI `connect` or add a seat in the dashboard.                     |
 | `linkedin_connect_timed_out` / `x_connect_timed_out` | User did not approve in browser within the platform timeout. | Follow the terminal connection's `retryable` guidance; do not silently start another purchase. |
@@ -286,10 +287,11 @@ window.
 
 | Symptom                             | Likely cause                                     | Fix                                                                          |
 | ----------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `command not found: social`         | Not installed or `$PATH` missing the global bin. | Re-run install; check `bun pm bin -g` / `npm bin -g`.                        |
-| `Not signed in` / `unauthenticated` | No token or expired.                             | `social account setup`.                                                      |
-| `scope_missing`                     | Token has `read`, command needs `write`.         | `social account logout`, then `social account setup` and choose Read + Write. |
-| `platform_not_connected`            | Account for that platform not connected.         | `social account connect linkedin` / `social account connect instagram` / `social account connect x`. |
+| `command not found: social`         | Not installed or `$PATH` missing the global bin. | Re-run install; check `bun pm bin -g` / `$(npm prefix -g)/bin`.              |
+| `Not logged in` / `unauthorized`    | No token or expired.                             | `social account setup`.                                                      |
+| `insufficient_scope`                | Token has `read`, command needs `write`.         | `social account logout`, then `social account setup`.                        |
+| `<platform>_account_not_connected`  | Account for that platform not connected.         | `social account connect linkedin` / `social account connect instagram` / `social account connect x`. |
+| `<platform> account needs reconnection` | The connection lapsed.                       | Run the returned `.body.command`.                                            |
 | Browser fails to open               | WSL or headless.                                 | Re-run from the agent/non-TTY context and surface the printed URL to the user. |
 | Keyring write failure               | macOS Keychain locked, Linux missing libsecret.  | Falls back to `~/.social/credentials.json` automatically; check permissions. |
 

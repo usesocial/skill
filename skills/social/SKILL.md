@@ -3,7 +3,7 @@ name: social
 description: |
   Use when the user wants to interact with LinkedIn, Instagram, or X (Twitter):
   outreach, posting, audience insights, message triage, account research,
-  comments/reactions, companies, company Page management, jobs, bookmarks,
+  comments/reactions, companies, company Page management, jobs, bookmarks, X lists, webhooks,
   connected-account management, billing audits, bug reports, and feature requests. Triggers include "search
   LinkedIn", "find someone on LinkedIn", "find someone on Instagram",
   "post to Instagram", "my Instagram DMs", "Instagram followers", "look up this tweet", "my X bookmarks",
@@ -24,16 +24,18 @@ commands in parallel, and do not batch LinkedIn reads, syncs, or writes through
 parallel tool calls.
 
 ```
-social account | feedback | mcp | schema | update | x | linkedin | instagram
+social account | feedback | integration | mcp | schema | update | webhooks | x | linkedin | instagram
 ```
 
 - `social account ...` - login, logout, connect, reconnect, disconnect, inspect accounts, billing, usage, logs, and CLI config.
 - `social feedback bug|feature` - submit a bug report or feature request. Pipe the final report text via stdin.
+- `social integration connect|disconnect poke` - connect Poke so it hears about new LinkedIn messages, or disconnect it. `connect` reads the user's Poke API key from stdin: `printf %s "$POKE_API_KEY" | social integration connect poke`.
 - `social mcp install` - print the global, interactive `add-mcp` command. Execute it only when the user asks to configure detected MCP clients.
 - `social mcp url` - print the canonical, secret-free hosted MCP URL. Load `references/mcp.md` for client setup and OAuth troubleshooting.
 - `social schema [command path]` - authoritative command tree. Use bare `social schema` to plan, `social schema --list` for the compact cost/capability index, and `social schema --leaves` only when you need full contracts in a file.
 - `social update` - local-only fresh update check for the CLI binary and this skill. It prints JSON and never authenticates, calls providers, or spends usage.
-- `social x ...` - X profiles, live reads, writes, sync, and SQL. Load `references/x.md`.
+- `social webhooks list|set|test|delete` - send signed events (new connected accounts, incoming LinkedIn and Instagram messages, accepted LinkedIn invitations) to the user's own HTTPS endpoint. `set <url>` creates or changes an endpoint and prints its signing secret once, on creation or `--rotate-secret`; `--events <csv>` narrows the events.
+- `social x ...` - X profiles, lists, live reads, writes, sync, and SQL. Load `references/x.md`.
 - `social linkedin ...` - LinkedIn profiles, live reads, company Page management, raw proxy, writes, sync, and SQL. Load `references/linkedin.md`.
 - `social instagram ...` - Instagram profiles, followers/following, posts/stories/comments/reactions, messages/chats, location search, writes, sync, and SQL. Load `references/instagram.md`.
 
@@ -98,12 +100,12 @@ Instagram shipped has to remove and re-add the Social server to gain them.
 - List results are `.items[]`.
 - Single resources, sync payloads, and schema-style objects are `.data`.
 - Errors are JSON on stderr.
-- `.meta.cost` is the USD spent by this response when present. Missing `cost` means the response spent no usage.
+- `.meta.cost` is the USD spent by this response when present. Missing `cost` means the response spent no usage, except on `sync`, which reports its spend as `.data.usageUSDSpent` instead.
 - `.meta.cache` is proxy cache metadata for live reads, or local mirror metadata for SQL; auto-upgrades appear as `.meta.cache.migration`.
 - `.meta.cursor` is cursor pagination when present. `.meta.totalCount` is offset-list total count when present.
 - `--account <@username|profile_id:<id>>` selects a connected account.
 - `social account default get <linkedin|instagram|x>` reads that platform's shared server default.
-- `social account default set <linkedin|instagram|x> <selector>` sets it across CLI and MCP.
+- `social account default set <selector> <linkedin|instagram|x>` sets it across CLI and MCP.
 - `social account config page <company-id>` sets the local default LinkedIn company Page selector; omit `<company-id>` to read it.
 - `--page <company>` selects a LinkedIn company Page for `linkedin page` commands and overrides the configured default. It accepts `company_id:<id>`, a company URL, or a vanity.
 - `-H, --header <Name: value>` is only for cacheable live reads whose help/schema list it.
@@ -242,7 +244,7 @@ Never include bearer tokens, magic links, cookies, private message dumps, or unr
 - Use `jq '.items[]'` for live and SQL lists.
 - Use `jq '.data[]'` for bare `sync` listings.
 - Use `jq '.data'` for one resource, sync summaries/resets, or bare `sql` schema output.
-- Use `jq '.meta.cost // 0'` after X calls that spend credits.
+- Use `jq '.meta.cost // 0'` after X calls that spend credits, and `jq '.data.usageUSDSpent'` on the saved output of an X sync. Never re-run a sync to read its cost: it is metered again.
 - Use `social account usage` and `social account logs` after a run to audit spend.
 - `social account logs --limit` is capped at 100 rows per call; for longer windows page with `.meta.cursor` and repeated calls, and prefer `social account usage` for totals.
 - On exit `7` or repeated sync failures, `social account logs --platform <platform> --limit 20` shows recent upstream calls with status and usage — a run of `429`s sizes the rate-limit window.
@@ -256,13 +258,13 @@ Exit codes:
 | `0` | Success | Continue. |
 | `2` | Usage or validation error | Fix the command, flags, IDs, JSON body, or local input. |
 | `3` | Not found | Check the ID or select a different resource. |
-| `4` | Auth or scope error | Run `social account setup`, or log out and choose the needed scope. |
+| `4` | Auth or scope error | Run `social account setup`. For a missing scope, run `social account logout` first. |
 | `5` | API, proxy, or unexpected error | Retry later or surface the server error. |
 | `7` | Rate limited | Back off; use `retryAfterSeconds`, `resumeAt`, and `retryCommand` when present. |
 
 ## Scopes and billing
 
-Read commands work with `read`. Writes need `read,write`; `scope_missing` means the user needs a new login with Write selected.
+Read commands work with `read`. Writes need `read,write`; `insufficient_scope` means the user needs a new login: `social account logout`, then `social account setup`, which asks for `read,write`.
 
 Social LinkedIn costs $20 per connected LinkedIn account per month. Every LinkedIn read, sync, and write is covered by that seat, with no credits, top-ups, or per-action charges. Social X costs $20 per connected X account per month, includes 15,000 credits per X account with one-month rollover, and tops up 15,000 credits for $15. Social Instagram costs $20 per connected Instagram account per month, with all activity included and no credits, top-ups, or per-action charges. The plans can coexist.
 
@@ -272,6 +274,8 @@ X upstream calls spend credits. SQL reads cost zero. Before high-fanout X reads,
 social schema "<command path>" | jq '.cost'
 social schema --list | jq '.commands["<command path>"].cost'
 ```
+
+`x sync` lists no rate there; its per-collection rates are in `references/get-started.md`.
 
 Track X credit warnings agent-side during a task. Report when current X usage crosses 25%, 50%, 75%, or 100% of included credits and when a top-up fires. Never track or warn about LinkedIn or Instagram action spend because neither has a per-action charge.
 
@@ -284,7 +288,7 @@ The CLI never prompts and never gates - consent is the skill's job.
 Schema contracts expose an advisory `hazard` on many commands; also treat documented metered X reads such as `x sync` as consent signals:
 
 ```bash
-social schema "<command path>" | jq '.contract.hazard'
+social schema "<command path>" | jq '.hazard'
 ```
 
 | `hazard.kind`    | Means                                          | Before running |

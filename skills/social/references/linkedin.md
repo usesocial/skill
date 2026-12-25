@@ -66,7 +66,7 @@ Company Page commands resolve the Page from `--page <company>` or the configured
 Set the shared LinkedIn account default and local Page default:
 
 ```bash
-social account default set linkedin @username
+social account default set @username linkedin
 social account config page company_id:<company-id>
 ```
 
@@ -114,13 +114,13 @@ A direct instruction from the user is the approval. Check in first when they ask
 
 | Command | Args | Notes |
 | --- | --- | --- |
-| `post` | body from stdin | Create a post. |
+| `post` | body from stdin, `--media <path>`, `--quote <post>`, `--as <company>`, `--account` | Create a post. Repeat `--media` to attach several files, up to 20 MB combined. `--quote` reposts a post with your text. `--as` posts as a company Page you admin: a company URL, URN, numeric ID, or vanity. |
 | `comment <post>` | body from stdin | Comment on a post. |
 | `react <post>` | `--type <name>`, `--account` | React to a post. |
 | `requests send <profile>` | optional note from stdin | Send a connection request. |
 | `requests accept request_id:<id>` | `--account` | Accept a received request. Use SQL to inspect request IDs first. |
 | `requests cancel request_id:<id>` | `--account` | Cancel a sent request or refuse a received request. |
-| `message <target>` | body from stdin | Send a message to a person or conversation. Target accepts a person selector or `chat_id:<id>`. |
+| `message <target>` | body from stdin, `--media <path>`, `--account` | Send a message to a person or conversation, with files if needed (repeat `--media`, up to 20 MB combined). Target accepts a person selector or `chat_id:<id>`. |
 | `message <target> delete message_id:<id>` | `--account` | Delete one of your own messages. |
 | `message <target> edit message_id:<id>` | new text from stdin | Edit one of your own messages. |
 | `messages <target> mark read\|unread` | `--account` | Mark a conversation read or unread. Target is `chat_id:<id>` or a messaging-thread URL. |
