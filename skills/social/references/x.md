@@ -36,7 +36,7 @@ Live reads are for fresh data or someone else's graph. Your own graph and posts 
 | `likers <target>` | `--limit`, `--cursor`, `--user-fields`, `--account`, `-H/--header` | Users who liked a post. |
 | `reposters <target>` | `--limit`, `--cursor`, `--user-fields`, `--account`, `-H/--header` | Users who reposted a post. |
 
-Field flags extend default comma-separated presets and de-dupe repeated fields. Liked, mentions, quotes, replies, tweet, and tweets use safe tweet/user/media/poll/place defaults. When the response includes expansion users, the CLI joins them into each post's `.author`; if a post still has only `author_id`, budget a `profile profile_id:<id>` follow-up when the author name matters.
+Field flags extend default comma-separated presets and de-dupe repeated fields. X charges for each author, quoted post, and media item it returns, and each one spends credits on top of the posts. Liked, mentions, quotes, replies, tweet, and tweets return authors by default; add `--expansions referenced_tweets.id` for quoted posts or `--expansions attachments.media_keys` for media only when you need them. The CLI joins authors into each post's `.author`; if a post still has only `author_id`, budget a `profile profile_id:<id>` follow-up when the author name matters.
 
 ## Lists
 
