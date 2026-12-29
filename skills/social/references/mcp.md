@@ -35,9 +35,9 @@ Social tool so the client starts authentication. A useful first request is:
 Use Social to show my connected accounts.
 ```
 
-The MCP client should open Social in the browser. The user enters their email,
-redeems the magic link, and approves the requested capabilities. Existing
-emails sign in; new emails create a Social account.
+The MCP client should open Social in the browser. The user signs in
+with an emailed code or their password, then approves the requested
+capabilities. Existing emails sign in; new emails create a Social account.
 
 ## Authorization codes and tokens
 

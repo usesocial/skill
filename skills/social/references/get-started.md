@@ -75,7 +75,8 @@ A `pending_approval` response looks like:
 
 **Surface `verificationURL` to the human verbatim** and ask them to open it and
 approve. The browser collects their email and confirms the session — you never
-ask for or store their email, phone, magic link, or bearer token.
+ask for or store their email, phone, sign-in code, password, or bearer
+token.
 
 Then poll. Re-run the same command on a gentle interval (every ~5s, capped) until
 the status changes:

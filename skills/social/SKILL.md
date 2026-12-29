@@ -237,7 +237,7 @@ echo "..." | social feedback bug
 echo "..." | social feedback feature
 ```
 
-Never include bearer tokens, magic links, cookies, private message dumps, or unrelated personal data.
+Never include bearer tokens, sign-in codes, passwords, cookies, private message dumps, or unrelated personal data.
 
 ## Output handling
 
