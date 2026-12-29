@@ -84,7 +84,7 @@ human. The states (read `.status`, not the exit code):
 The first call returns `pending_approval` with `verificationURL`, `userCode`,
 `expiresAt`, and `scope`. The human opens `verificationURL`, where the browser
 collects their email and approves the session - the CLI never asks the agent for
-an email, phone, magic link, or bearer. The setup grant defaults to
+an email, phone, sign-in code, password, or bearer. The setup grant defaults to
 `read,write`. The in-flight device code is persisted to
 `~/.social/device-login.json` (mode `0600`) between calls and removed once the
 flow resolves. Phone capture is interactive-only and best-effort. Once
